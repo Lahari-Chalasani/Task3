@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Phishing Email Detection</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: Arial, Helvetica, sans-serif;
+    }
+
+    body {
+      background: linear-gradient(135deg, #eef2f3, #d9e4f5);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 850px;
+      background: #fff;
+      border-radius: 16px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
+      overflow: hidden;
+    }
+
+    .header {
+      background: #1f4e79;
+      color: white;
+      padding: 24px;
+      text-align: center;
+    }
+
+    .header h1 {
+      font-size: 28px;
+      margin-bottom: 8px;
+    }
+
+    .header p {
+      font-size: 15px;
+      opacity: 0.9;
+    }
+
+    .content {
+      padding: 24px;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 10px;
+      font-weight: bold;
+      color: #333;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 220px;
+      padding: 14px;
+      border: 2px solid #cfd8dc;
+      border-radius: 10px;
+      resize: vertical;
+      font-size: 15px;
+      line-height: 1.5;
+      outline: none;
+      transition: 0.3s;
+    }
+
+    textarea:focus {
+      border-color: #1f4e79;
+      box-shadow: 0 0 0 3px rgba(31, 78, 121, 0.12);
+    }
+
+    .buttons {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 16px;
+    }
+
+    button {
+      border: none;
+      padding: 12px 20px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 15px;
+      font-weight: bold;
+      transition: 0.3s;
+    }
+
+    .btn-analyze {
+      background: #1f4e79;
+      color: white;
+    }
+
+    .btn-analyze:hover {
+      background: #163a5c;
+    }
+
+    .btn-clear {
+      background: #e0e0e0;
+      color: #333;
+    }
+
+    .btn-clear:hover {
+      background: #cfcfcf;
+    }
+
+    .result-box {
+      margin-top: 24px;
+      padding: 18px;
+      border-radius: 10px;
+      display: none;
+      font-size: 16px;
+      font-weight: bold;
+    }
+
+    .safe {
+      background: #e8f5e9;
+      color: #1b5e20;
+      border: 1px solid #a5d6a7;
+    }
+
+    .phishing {
+      background: #ffebee;
+      color: #b71c1c;
+      border: 1px solid #ef9a9a;
+    }
+
+    .details {
+      margin-top: 12px;
+      font-size: 14px;
+      font-weight: normal;
+      line-height: 1.6;
+    }
+
+    .footer {
+      text-align: center;
+      padding: 16px;
+      font-size: 13px;
+      color: #666;
+      border-top: 1px solid #eee;
+    }
+
+    .small-note {
+      margin-top: 10px;
+      font-size: 13px;
+      color: #555;
+      line-height: 1.5;
+    }
+
+    @media (max-width: 600px) {
+      .header h1 {
+        font-size: 22px;
+      }
+
+      .content {
+        padding: 18px;
+      }
+
+      button {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>Phishing Email Detection</h1>
+      <p>Paste an email message below and check whether it is safe or phishing</p>
+    </div>
+
+    <div class="content">
+      <label for="emailText">Enter Email Text:</label>
+      <textarea id="emailText" placeholder="Paste the email content here..."></textarea>
+
+      <div class="buttons">
+        <button class="btn-analyze" onclick="analyzeEmail()">Analyze Email</button>
+        <button class="btn-clear" onclick="clearText()">Clear</button>
+      </div>
+
+      <div id="resultBox" class="result-box"></div>
+
+      
+    </div>
+
+    <div class="footer">
+      Phishing Email Detection System
+    </div>
+  </div>
+
+  <script>
+    function analyzeEmail() {
+      const emailText = document.getElementById("emailText").value.trim();
+      const resultBox = document.getElementById("resultBox");
+
+      if (emailText === "") {
+        alert("Please enter email text first.");
+        return;
+      }
+
+      const text = emailText.toLowerCase();
+
+      const suspiciousKeywords = [
+        "urgent", "verify", "password", "login", "bank", "click",
+        "confirm", "suspended", "account", "update", "free", "winner",
+        "limited time", "security alert", "reset", "payment failed"
+      ];
+
+      const urlMatches = text.match(/http[s]?:\/\/|www\./g);
+      const urlCount = urlMatches ? urlMatches.length : 0;
+
+      let keywordCount = 0;
+      suspiciousKeywords.forEach(word => {
+        if (text.includes(word)) {
+          keywordCount++;
+        }
+      });
+
+      let score = 0;
+      score += urlCount > 0 ? 2 : 0;
+      score += keywordCount >= 2 ? 2 : keywordCount;
+      score += text.includes("@" ) && text.includes("verify") ? 1 : 0;
+      score += text.includes("bank") ? 1 : 0;
+
+      let prediction = "Safe";
+      let reason = "No strong phishing signs found.";
+
+      if (score >= 3) {
+        prediction = "Phishing";
+        reason = "Contains suspicious keywords, links, or urgent language.";
+      }
+
+      resultBox.style.display = "block";
+
+      if (prediction === "Phishing") {
+        resultBox.className = "result-box phishing";
+        resultBox.innerHTML = `
+          Result: This email is <b>PHISHING</b>.
+          <div class="details">
+            Reason: ${reason}<br>
+            URL count: ${urlCount}<br>
+            Suspicious keyword hits: ${keywordCount}
+          </div>
+        `;
+      } else {
+        resultBox.className = "result-box safe";
+        resultBox.innerHTML = `
+          Result: This email is <b>SAFE</b>.
+          <div class="details">
+            Reason: ${reason}<br>
+            URL count: ${urlCount}<br>
+            Suspicious keyword hits: ${keywordCount}
+          </div>
+        `;
+      }
+    }
+
+    function clearText() {
+      document.getElementById("emailText").value = "";
+      document.getElementById("resultBox").style.display = "none";
+    }
+  </script>
+</body>
+</html>
